@@ -1720,6 +1720,10 @@ class Examples(TagStatement, Replayable):
 
        The name of the example (the text after "Example:".)
 
+    .. attribute:: description
+
+       The description lines between the Examples heading and its table.
+
     .. attribute:: table
 
        An instance  of :class:`~behave.model.Table` that came with the example
@@ -1744,9 +1748,11 @@ class Examples(TagStatement, Replayable):
     """
     type = "examples"
 
-    def __init__(self, filename, line, keyword, name, tags=None, table=None):
+    def __init__(self, filename, line, keyword, name, tags=None, table=None,
+                 description=None):
         super(Examples, self).__init__(filename, line, keyword, name, tags)
         self.table = table
+        self.description = description or []
         self.index = None
 
 

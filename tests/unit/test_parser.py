@@ -701,6 +701,47 @@ Feature: Stuff
         assert feature.scenarios[0].examples[0].name == "Some stuff"
         assert feature.scenarios[0].examples[0].table == table
 
+    def test_parses_examples_descriptions_before_each_table(self):
+        feature = parse_feature('''
+Feature: Examples descriptions
+  Scenario Outline: Choose a value
+    Given <value>
+    Examples: First
+First description line
+      Given a choice of values
+      | value |
+      | one   |
+    @second
+    Examples: Second
+      | value |
+      | two   |
+''')
+        outline = feature.scenarios[0]
+        first, second = outline.examples
+        assert first.description == ["First description line", "Given a choice of values"]
+        assert first.table.rows[0].cells == ["one"]
+        assert second.description == []
+        assert second.tags == ["second"]
+        assert second.table.rows[0].cells == ["two"]
+        assert len(outline.steps) == 1
+
+    def test_examples_without_a_table_does_not_take_the_next_step_table(self):
+        feature = parse_feature('''
+Feature: Empty examples
+  Scenario Outline: No values
+    Given <value>
+    Examples: Empty
+      More values will be added here
+  Scenario: A separate scenario
+    Given a table
+      | key |
+      | abc |
+''')
+        outline, scenario = feature.scenarios
+        assert outline.examples[0].description == ["More values will be added here"]
+        assert outline.examples[0].table is None
+        assert scenario.steps[0].table.rows[0].cells == ["abc"]
+
     def test_parses_scenario_outline_with_tagged_examples1(self):
         # -- CASE: Examples with 1 tag-line (= 1 tag)
         doc = '''
@@ -1739,6 +1780,19 @@ Then every step will be parsed without errors
             ("then",  "Then",  "every step will be parsed without errors",
              None, None),
         ])
+
+    @pytest.mark.parametrize("delimiter", ['"""', "'''"])
+    def test_docstring_strips_at_most_the_available_indentation(self, delimiter):
+        source = ("Given a step\n"
+                  "    {0}\n"
+                  "  shallow line\n"
+                  "no indentation\n"
+                  "\n"
+                  "    aligned line\n"
+                  "      indented line\n"
+                  "    {0}\n").format(delimiter)
+        step = parse_steps(source)[0]
+        assert step.text == "shallow line\nno indentation\n\naligned line\n  indented line"
 
     def test_parse_steps_when_last_step_has_multiline_text(self):
         doc = '''
