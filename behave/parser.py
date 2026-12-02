@@ -216,6 +216,7 @@ class State(Enum):
     STEP = 7
     MULTILINE_TEXT = 8
     TABLE = 9
+    EXAMPLES = 10
 
 
 class Parser:
@@ -381,12 +382,12 @@ class Parser:
             message = "Examples must only appear inside scenario outline"
             raise ParserError(message, self.line, self.filename, line)
         name = line[len(keyword) + 1:].strip()
-        self.examples = model.Examples(self.filename, self.line,
-                                       keyword, name, tags=self.tags)
+        examples = model.Examples(self.filename, self.line,
+                                  keyword, name, tags=self.tags)
         # pylint: disable=E1103
         #   E1103   Instance of "Background" has no "examples" member
         #           (but some types could not be inferred).
-        self.statement.examples.append(self.examples)
+        self.statement.examples.append(examples)
 
         # -- RESET STATE:
         self.tags = []
@@ -537,7 +538,7 @@ class Parser:
         examples_keyword = self.match_keyword("examples", line)
         if examples_keyword:
             self._build_examples(examples_keyword, line)
-            self.state = State.TABLE
+            self.state = State.EXAMPLES
             return True
 
         # -- OTHERWISE:
@@ -651,6 +652,20 @@ class Parser:
         self.statement.description.append(line)
         return True
 
+    def action_examples(self, line):
+        """Collect the description before the optional Examples table."""
+        line = line.strip()
+        if line.startswith("|"):
+            self.examples = self.statement.examples[-1]
+            self.state = State.TABLE
+            return self.action_table(line)
+
+        if self.subaction_detect_taggable_statement(line):
+            return True
+
+        self.statement.examples[-1].description.append(line)
+        return True
+
     def action_steps(self, line):
         """
         Entered when first step is detected (or nested step parsing).
@@ -727,16 +742,9 @@ class Parser:
 
         # -- SPECIAL CASE: Strip trailing whitespace (whitespace normalization).
         # HINT: Required for Windows line-endings, like "\r\n", etc.
-        text_line = line[self.multiline_leading:].rstrip()
+        indent = len(line) - len(line.lstrip())
+        text_line = line[min(indent, self.multiline_leading):].rstrip()
         self.lines.append(text_line)
-
-        # -- BETTER DIAGNOSTICS: May remove non-whitespace in execute_steps()
-        removed_line_prefix = line[:self.multiline_leading]
-        if removed_line_prefix.strip():
-            message = "BAD-INDENT in multiline text: "
-            message += "Line '%s' would strip leading '%s'" % \
-                        (line, removed_line_prefix)
-            raise ParserError(message, self.line, self.filename)
         return True
 
     def action_table(self, line):
