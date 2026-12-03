@@ -1609,13 +1609,18 @@ class ScenarioOutline(Scenario):
 
     def compute_status(self):
         skipped_count = 0
+        has_untested = False
         for scenario in self._scenarios:    # -- AVOID: BUILD-SCENARIOS
             scenario_status = scenario.status
             this_status = OuterStatus.from_inner_status(scenario_status)
             if this_status.has_failed():
                 return this_status
+            elif scenario_status == Status.untested:
+                has_untested = True
             elif scenario_status == Status.skipped:
                 skipped_count += 1
+        if has_untested:
+            return Status.untested
         if skipped_count > 0 and skipped_count == len(self._scenarios):
             # -- ALL SKIPPED:
             return Status.skipped
