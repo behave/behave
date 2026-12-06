@@ -129,6 +129,30 @@ Feature: Runner should support a --dry-run option
             0 steps passed, 0 failed, 0 skipped, 14 untested
             """
 
+    Scenario: Dry-run feature with scenario outline should mark feature as untested
+      Given a file named "features/scenario_outline_dry_run.feature" with:
+            """
+            Feature: Scenario outline dry-run status
+                Scenario Outline: S1 -- <name>
+                    Given a step passes
+                    When a step passes
+
+                    Examples:.
+                      | name  |
+                      | Emre  |
+                      | Aliye |
+
+                Scenario: S2
+                    Given a step passes
+            """
+        When I run "behave -f plain --dry-run features/scenario_outline_dry_run.feature"
+        Then it should pass with:
+            """
+            0 features passed, 0 failed, 0 skipped, 1 untested
+            0 scenarios passed, 0 failed, 0 skipped, 3 untested
+            0 steps passed, 0 failed, 0 skipped, 5 untested
+            """
+
   Rule: With undefined steps
     Background:
       HINT: Inherits common background steps.
