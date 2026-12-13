@@ -144,19 +144,15 @@ class ElementTreeWithCDATA(ElementTree.ElementTree):
 
 if hasattr(ElementTree, '_serialize'):
     # pylint: disable=protected-access
-    def _serialize_xml3(write, elem, qnames, namespaces,
-                        short_empty_elements=None,
-                        orig=ElementTree._serialize_xml):
+    def _serialize_xml3(write, elem, *args,
+                        orig=ElementTree._serialize_xml, **kwargs):
+        # -- HINT: Pass the remaining arguments through unchanged.
+        # Python 3.16 added an "attr_qnames" parameter to _serialize_xml().
         if elem.tag == '![CDATA[':
             write("\n<{tag}{text}]]>\n".format(
                 tag=elem.tag, text=escape_CDATA(elem.text)))
             return
-        if short_empty_elements:
-            # python >=3.3
-            return orig(write, elem, qnames, namespaces, short_empty_elements)
-        else:
-            # python <3.3
-            return orig(write, elem, qnames, namespaces)
+        return orig(write, elem, *args, **kwargs)
 
     ElementTree._serialize_xml = ElementTree._serialize['xml'] = _serialize_xml3
 
