@@ -240,8 +240,12 @@ class TestUseAsyncStep:
             ctx.called.append("EVENTLOOP_RUNTIME_ERROR")
             raise RuntimeError("OOPS")
 
-        policy = asyncio.get_event_loop_policy()
-        monkeypatch.setattr(policy, "get_event_loop", mock_get_event_loop)
+        if hasattr(asyncio, "get_event_loop_policy"):
+            policy = asyncio.get_event_loop_policy()
+            monkeypatch.setattr(policy, "get_event_loop", mock_get_event_loop)
+        else:
+            # -- SINCE: Python >= 3.16 -- Event loop policies were removed.
+            monkeypatch.setattr(asyncio, "get_event_loop", mock_get_event_loop)
         async_step_1(ctx, "ASYNC_STEP_1")
         assert ctx.called == ["EVENTLOOP_RUNTIME_ERROR", "HELLO ASYNC_STEP_1"]
 
