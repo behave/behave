@@ -240,10 +240,41 @@ class TestUseAsyncStep:
             ctx.called.append("EVENTLOOP_RUNTIME_ERROR")
             raise RuntimeError("OOPS")
 
-        policy = asyncio.get_event_loop_policy()
-        monkeypatch.setattr(policy, "get_event_loop", mock_get_event_loop)
+        if hasattr(asyncio, "get_event_loop_policy"):
+            policy = asyncio.get_event_loop_policy()
+            monkeypatch.setattr(policy, "get_event_loop", mock_get_event_loop)
+        else:
+            # -- PYTHON 3.16: get_event_loop_policy() was removed.
+            monkeypatch.setattr(asyncio, "get_event_loop", mock_get_event_loop)
         async_step_1(ctx, "ASYNC_STEP_1")
         assert ctx.called == ["EVENTLOOP_RUNTIME_ERROR", "HELLO ASYNC_STEP_1"]
+
+    def test_event_loop_policy_removed(self, monkeypatch):
+        # -- PYTHON 3.16: asyncio.get_event_loop_policy() was removed.
+        # ENSURE: use_or_assign_event_loop() falls back to
+        # asyncio.get_event_loop() when the policy API raises AttributeError.
+        step_container = SimpleStepContainer()
+        with use_step_import_modules(step_container):
+            # pylint: disable=import-outside-toplevel, unused-argument
+            from behave import step
+
+            @step('an async-step with {name}')
+            async def async_step_1(ctx, name):
+                ctx.called.append(f"HELLO {name}")
+
+        def mock_get_event_loop():
+            return asyncio.new_event_loop()
+
+        def mock_get_event_loop_policy():
+            raise AttributeError("get_event_loop_policy removed in Python 3.16")
+
+        monkeypatch.setattr(asyncio, "get_event_loop_policy", mock_get_event_loop_policy, raising=False)
+        monkeypatch.setattr(asyncio, "get_event_loop", mock_get_event_loop)
+
+        ctx = Context(runner=Runner(config={}))
+        ctx.called = []
+        async_step_1(ctx, "ASYNC_STEP_1")
+        assert ctx.called == ["HELLO ASYNC_STEP_1"]
 
     def test_event_loop_exists(self):
         step_container = SimpleStepContainer()

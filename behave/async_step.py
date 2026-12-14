@@ -55,8 +55,13 @@ def use_or_assign_event_loop(loop=None):
 
     try:
         # -- HINT: asyncio.get_event_loop() -- DEPRECATED SINCE PYTHON 3.13.
+        # -- HINT: asyncio.get_event_loop_policy() -- REMOVED IN PYTHON 3.16.
         warnings.filterwarnings("ignore", category=DeprecationWarning)
-        return asyncio.get_event_loop_policy().get_event_loop()
+        try:
+            return asyncio.get_event_loop_policy().get_event_loop()
+        except AttributeError:
+            # -- PYTHON 3.16: get_event_loop_policy() was removed.
+            return asyncio.get_event_loop()
     except RuntimeError:
         # -- OUTSIDE COROUTINE CALL CONTEXT: No event-loop is set up.
         this_loop = asyncio.new_event_loop()
