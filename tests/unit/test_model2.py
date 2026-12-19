@@ -385,6 +385,32 @@ Feature:
         assert scenario0_tags == expected_tags[0]
         assert scenario1_tags == expected_tags[1]
 
+    def test_build_scenarios_with_static_quoted_tags(self):
+        """
+        Ensure that static (non-parametrized) tags on a ScenarioOutline
+        and on its Examples are kept unchanged, as on a plain Scenario.
+
+        RELATED TO: Issue #1240
+        """
+        text = """
+Feature:
+  @fixture.withServer("Version123")
+  Scenario Outline:
+    Then the birth year of this person is "<birth year>"
+
+    @fixture.withClient('Version456')
+    Examples:
+      | birth year |
+      | 1995 |
+"""
+        feature = parse_feature(text)
+        scenarios = list(feature.iter_scenarios())
+        assert len(scenarios) == 1
+        assert list(scenarios[0].tags) == [
+            'fixture.withServer("Version123")',
+            "fixture.withClient('Version456')",
+        ]
+
 
 class TestTag:
     """

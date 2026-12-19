@@ -1377,11 +1377,15 @@ class ScenarioOutlineBuilder:
         for tag in template_tags:
             if cls.is_parametrized_tag(tag):
                 tag = cls.render_template(tag, row, params)
-            if cls.is_parametrized_tag(tag):
-                # -- OOPS: Unknown placeholder, drop tag.
-                continue
-            new_tag = Tag.make_name(tag, unescape=True)
-            tags.append(new_tag)
+                if cls.is_parametrized_tag(tag):
+                    # -- OOPS: Unknown placeholder, drop tag.
+                    continue
+                # -- Normalize only rendered tags: substituted values may
+                #    contain characters that are invalid in a tag name.
+                #    Static tags are kept unchanged, as on a plain
+                #    Scenario (see issue #1240).
+                tag = Tag.make_name(tag, unescape=True)
+            tags.append(tag)
         return tags
 
     @classmethod
