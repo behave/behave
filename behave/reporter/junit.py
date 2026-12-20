@@ -407,9 +407,11 @@ class JUnitReporter(Reporter):
         # pylint: disable=too-many-locals, too-many-branches, too-many-statements
         assert isinstance(scenario, Scenario)
         assert not isinstance(scenario, ScenarioOutline)
-        if scenario.status != Status.skipped or self.show_skipped:
-            # -- NOTE: Count only if not-skipped or skipped should be shown.
-            report.counts_tests += 1
+        skipped_statuses = (Status.skipped, Status.untested)
+        if scenario.status in skipped_statuses and not self.show_skipped:
+            return
+
+        report.counts_tests += 1
         classname = report.classname
         feature = report.feature
         feature_name = feature.name
@@ -425,7 +427,6 @@ class JUnitReporter(Reporter):
         step = None
         failed_statuses = (Status.failed, )
         error_statuses = (Status.error, Status.hook_error, Status.pending, Status.undefined)
-        skipped_statuses = (Status.skipped, Status.untested)
 
         if scenario.status.is_error():
             # -- NOTE: Scenario may fail now due to hook-errors.
@@ -440,7 +441,7 @@ class JUnitReporter(Reporter):
             step = self.select_step_with_any_status(failed_statuses, scenario.all_steps)
             failure = self._make_failure_element_for(scenario, step)
             case.append(failure)
-        elif scenario.status in skipped_statuses and self.show_skipped:
+        elif scenario.status in skipped_statuses:
             report.counts_skipped += 1
             problematic_statuses = [Status.pending, Status.undefined]
             step = self.select_step_with_any_status(problematic_statuses, scenario.all_steps)
@@ -478,8 +479,7 @@ class JUnitReporter(Reporter):
             stderr.append(CDATA(text))
             case.append(stderr)
 
-        if scenario.status != Status.skipped or self.show_skipped:
-            report.testcases.append(case)
+        report.testcases.append(case)
 
     def _make_problem_description_for(self, element_name, scenario, step):
         xml_element = ElementTree.Element(element_name)
