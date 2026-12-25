@@ -391,7 +391,7 @@ class JUnitReporter(Reporter):
 
           * testcase.@classname = f(filename) +'.'+ feature.name
           * testcase.@name   = scenario.name
-          * testcase.@status = scenario.status
+          * testcase.@status = scenario.status (error for hidden undefined steps)
           * testcase.@time   = scenario.duration
 
         Distinguishes now between failures and errors.
@@ -407,9 +407,17 @@ class JUnitReporter(Reporter):
         # pylint: disable=too-many-locals, too-many-branches, too-many-statements
         assert isinstance(scenario, Scenario)
         assert not isinstance(scenario, ScenarioOutline)
+        status = scenario.status
+        step = None
         skipped_statuses = (Status.skipped, Status.untested)
-        if scenario.status in skipped_statuses and not self.show_skipped:
-            return
+        if status in skipped_statuses and not self.show_skipped:
+            # A matched dry-run step can mask a later undefined step.
+            # Report it just as if the undefined step came first.
+            if status == Status.untested and scenario.was_dry_run:
+                step = self.select_step_with_status(Status.undefined, scenario.all_steps)
+            if step is None:
+                return
+            status = Status.error
 
         report.counts_tests += 1
         classname = report.classname
@@ -421,27 +429,27 @@ class JUnitReporter(Reporter):
         case = ElementTree.Element("testcase")
         case.set("classname", "%s.%s" % (classname, feature_name))
         case.set("name", scenario.name or "")
-        case.set("status", scenario.status.name)
+        case.set("status", status.name)
         case.set("time", _text(round(scenario.duration, 6)))
 
-        step = None
         failed_statuses = (Status.failed, )
         error_statuses = (Status.error, Status.hook_error, Status.pending, Status.undefined)
 
-        if scenario.status.is_error():
+        if status.is_error():
             # -- NOTE: Scenario may fail now due to hook-errors.
             # UNEXPECTED RUNTIME-ERROR:
             report.counts_errors += 1
-            step = self.select_step_with_any_status(error_statuses, scenario.all_steps)
+            if step is None:
+                step = self.select_step_with_any_status(error_statuses, scenario.all_steps)
             error = self._make_error_element_for(scenario, step)
             case.append(error)
-        elif scenario.status.is_failure():
+        elif status.is_failure():
             # -- NOTE: Scenario may fail due to ...
             report.counts_failed += 1
             step = self.select_step_with_any_status(failed_statuses, scenario.all_steps)
             failure = self._make_failure_element_for(scenario, step)
             case.append(failure)
-        elif scenario.status in skipped_statuses:
+        elif status in skipped_statuses:
             report.counts_skipped += 1
             problematic_statuses = [Status.pending, Status.undefined]
             step = self.select_step_with_any_status(problematic_statuses, scenario.all_steps)

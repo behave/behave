@@ -71,6 +71,34 @@ def test_untested_scenario_after_stop(mock_config, tmp_path, show_skipped):
         assert second is None
 
 
+@pytest.mark.parametrize("first, second", [("known", "missing"), ("missing", "known")])
+def test_dry_run_reports_undefined_step_with_no_skipped(
+        mock_config, tmp_path, first, second):
+    mock_config.show_skipped = False
+    feature = parse_feature(f"""
+        Feature: Dry run
+          Scenario: Probe
+            Given {first}
+            And {second}
+    """, filename="features/dry_run.feature")
+    scenario = feature.scenarios[0]
+    scenario.was_dry_run = True
+    for step in scenario.steps:
+        step.status = Status.undefined if step.name == "missing" else Status.untested
+
+    JUnitReporter(mock_config).feature(feature)
+
+    suite = ElementTree.parse(next(tmp_path.glob("TESTS-*.xml"))).getroot()
+    assert suite.get("tests") == "1"
+    assert suite.get("errors") == "1"
+    assert suite.get("failures") == "0"
+    assert suite.get("skipped") == "0"
+    case = suite.find("testcase")
+    assert case.get("status") == "error"
+    assert "missing" in case.find("error").text
+    assert case.find("skipped") is None
+
+
 def test_feature_tolerates_concurrently_created_report_directory(
         mock_config, feature, tmp_path):
     """Verify that a report directory, that another process creates between
