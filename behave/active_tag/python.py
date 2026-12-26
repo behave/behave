@@ -22,17 +22,19 @@ class VersionValueObject(ValueObject):
     (as: tuple of numbers).
     """
 
-    def __int__(self, value, compare_func=None):
+    def __init__(self, value, compare=operator.eq):
+        if compare is None:
+            compare = operator.eq
         if isinstance(value, str):
             value = self.to_version_tuple(value)
-        super(VersionValueObject, self).__init__(value, compare_func)
+        super(VersionValueObject, self).__init__(value, compare)
 
     def matches(self, tag_value):
         try:
             tag_version = self.to_version_tuple(tag_value)
             return super(VersionValueObject, self).matches(tag_version)
         except (TypeError, ValueError) as e:
-            self.on_type_conversion_error(tag_value, e)
+            return self.on_type_conversion_error(tag_value, e)
 
     @staticmethod
     def to_version_tuple(version):
