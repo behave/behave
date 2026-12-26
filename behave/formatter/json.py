@@ -175,7 +175,7 @@ class JSONFormatter(Formatter):
         if not self._step_running and step_index > 0:
             # -- OUTSIDE OF A STEP: For example, in the after_scenario() hook.
             # result() has already moved past the last step that ran.
-            # Attach to that step (the failed step if one failed),
+            # Attach to that step (the last step with a result),
             # not to the next step that was skipped or to no step at all.
             # SEE: https://github.com/behave/behave/issues/906
             step_index -= 1

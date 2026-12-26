@@ -93,3 +93,34 @@ Feature: Issue #906 -- context.attach() in after_scenario hook fails with JSON f
         "location": "features/example.feature:11",
         """
     But the command output should contain "YWZ0ZXJfc2NlbmFyaW8=" 3 times
+
+  Scenario: Attachment belongs to the last step that ran if steps continue after a failed step
+    Given a file named "features/environment.py" with:
+        """
+        from behave.model import Scenario
+
+        def before_all(context):
+            Scenario.continue_after_failed_step = True
+
+        def after_scenario(context, scenario):
+            context.attach("text/plain", b"after_scenario")
+        """
+    When I run "behave -f json.pretty features/example.feature:10"
+    Then it should fail with:
+        """
+        0 scenarios passed, 1 failed, 2 skipped
+        1 step passed, 1 failed, 4 skipped
+        """
+    And the command output should not contain "IndexError"
+    And the command output should contain:
+        """
+        "embeddings": [
+          {
+            "data": "YWZ0ZXJfc2NlbmFyaW8=",
+            "mime_type": "text/plain"
+          }
+        ],
+        "keyword": "Then",
+        "location": "features/example.feature:12",
+        """
+    But the command output should contain "YWZ0ZXJfc2NlbmFyaW8=" 1 times
