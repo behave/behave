@@ -2451,7 +2451,7 @@ class Text(str):
 
     .. attribute:: content_type
 
-       Currently only "text/plain".
+       The content type after the opening quotes, defaulting to "text/plain".
     """
     def __new__(cls, value, content_type="text/plain", line=0):
         require_type(value, str)

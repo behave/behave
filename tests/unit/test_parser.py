@@ -1713,6 +1713,19 @@ Then every step will be parsed without errors
             ("then",  "Then", "every step will be parsed without errors", None, None),
         ])
 
+    @pytest.mark.parametrize("content_type", ["yaml", "application/json"])
+    def test_multiline_text_content_type(self, content_type):
+        doc = 'Given a document:\n    """%s\n    key:\n      value\n    """\n' % content_type
+        doc += 'Then a plain document:\n    """\n    more\n    """\n'
+        first, second = parse_steps(doc)
+        assert first.text.content_type == content_type
+        assert first.text == "key:\n  value"
+        assert second.text.content_type == "text/plain"
+
+    def test_multiline_text_rejects_spaces_in_content_type(self):
+        with pytest.raises(ParserError):
+            parse_steps('Given a document:\n    """two words\n    text\n    """\n')
+
     def test_parse_steps_with_multiline_text(self):
         doc = '''
 Given a step with multi-line text:
