@@ -237,6 +237,7 @@ class Parser:
         self.line = 0
         self.last_step_type = None
         self.multiline_start = None
+        self.multiline_content_type = None
         self.multiline_leading = None
         self.multiline_terminator = None
 
@@ -263,6 +264,7 @@ class Parser:
         self.line = 0
         self.last_step_type = None
         self.multiline_start = None
+        self.multiline_content_type = None
         self.multiline_leading = None
         self.multiline_terminator = None
 
@@ -674,7 +676,13 @@ class Parser:
                 raise ParserError("Multi-line text before any step",
                                   self.line, self.filename)
 
+            content_type = stripped[3:].strip()
+            if len(content_type.split()) > 1:
+                raise ParserError("Whitespace in multiline text content type",
+                                  self.line, self.filename)
+
             self.state = State.MULTILINE_TEXT
+            self.multiline_content_type = content_type or "text/plain"
             self.multiline_start = self.line
             self.multiline_terminator = stripped[:3]
             self.multiline_leading = line.index(stripped[0])
@@ -716,7 +724,8 @@ class Parser:
             # Store the multi-line text in the step object (and continue).
             this_step = self.statement.steps[-1]
             text = "\n".join(self.lines)
-            this_step.text = model.Text(text, "text/plain", self.multiline_start)
+            this_step.text = model.Text(text, self.multiline_content_type,
+                                        self.multiline_start)
             self._normalize_step_name(this_step)
 
             # -- RESET INTERNALS: For next step

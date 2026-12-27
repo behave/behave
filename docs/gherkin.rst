@@ -445,6 +445,11 @@ the leading whitespace is stripped from the text, and successive lines of
 the text should have at least the same amount of whitespace as the first
 line.
 
+You can specify a content type directly after the opening quotes, for
+example ``"""yaml`` or ``"""application/json``. The step can read it from
+``context.text.content_type``. The default is ``text/plain``. The content type
+must contain no whitespace and does not change how the text is parsed.
+
 So for this rather contrived example:
 
 .. code-block:: gherkin
