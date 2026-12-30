@@ -38,6 +38,22 @@ class TestParser:
         feature = parse_feature("Feature: Stuff")
         assert feature.name == "Stuff"
 
+    @pytest.mark.parametrize("newline", ["\n", "\r\n", "\r"])
+    def test_group_separator_in_comment_does_not_start_a_new_line(self, newline):
+        doc = newline.join([
+            "Feature: Control characters",
+            "Scenario: Ignore a commented step",
+            "  Given a message",
+            "  # Then I see 'a\x1db'",
+            "  Then I see the message",
+        ])
+        feature = parse_feature(doc)
+        steps = feature.scenarios[0].steps
+        assert [(step.line, step.name) for step in steps] == [
+            (3, "a message"),
+            (5, "I see the message"),
+        ]
+
     def test_parses_feature_description(self):
         doc = """
 Feature: Stuff
@@ -1694,6 +1710,13 @@ class TestParser4Steps:
     Tests parse_steps() and Parser.parse_steps() functionality.
     """
     # pylint: disable=no-self-use
+
+    def test_parse_steps_preserves_group_separator_in_argument(self):
+        steps = parse_steps("Given I send 'a\x1db'\nThen it arrives\n")
+        assert [(step.line, step.name) for step in steps] == [
+            (1, "I send 'a\x1db'"),
+            (2, "it arrives"),
+        ]
 
     def test_parse_steps_with_simple_steps(self):
         doc = '''

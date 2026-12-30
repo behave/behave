@@ -42,6 +42,7 @@ Keyword aliases:
 # pylint: enable=line-too-long
 
 from enum import Enum
+from io import StringIO
 import logging
 import os
 import re
@@ -64,6 +65,12 @@ BEHAVE_STRIP_STEPS_WITH_TRAILING_COLON = os.environ.get(
 # -----------------------------------------------------------------------------
 # GHERKIN PARSE FUNCTIONS:
 # -----------------------------------------------------------------------------
+def _iter_lines(text):
+    # str.splitlines() would also split on control characters like U+001D.
+    for line in StringIO(text, newline=None):
+        yield line.removesuffix("\n")
+
+
 def parse_file(filename, language=None):
     with open(filename, "rb") as f:
         # file encoding is assumed to be utf8. Oh, yes.
@@ -298,7 +305,7 @@ class Parser:
             keyword = self.keywords["scenario"][0]
             self._build_scenario_statement(keyword, line="{0}:".format(keyword))
 
-        for line in text.splitlines():
+        for line in _iter_lines(text):
             self.line += 1
             if not line.strip() and self.state != State.MULTILINE_TEXT:
                 # -- SKIP EMPTY LINES, except in multiline string args.
@@ -916,7 +923,7 @@ class Parser:
         self.statement = model.Scenario(filename, 0, "scenario", "")
         self.state = State.STEPS
 
-        for line in text.splitlines():
+        for line in _iter_lines(text):
             self.line += 1
             if not line.strip() and self.state != State.MULTILINE_TEXT:
                 # -- SKIP EMPTY LINES, except in multiline string args.
