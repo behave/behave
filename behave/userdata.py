@@ -189,9 +189,12 @@ class UserDataNamespace:
         return [key for key in self.data.keys() if key.startswith(prefix)]
 
     def keys(self):
+        if not self.namespace:   # noqa
+            yield from self.data.keys()
+            return
         prefix = "%s." % self.namespace
         for scoped_name in self.scoped_keys():
-            name = scoped_name.replace(prefix, "", 1)
+            name = scoped_name[len(prefix):]
             yield name
 
     def values(self):
