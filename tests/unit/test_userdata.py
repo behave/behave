@@ -356,3 +356,9 @@ class TestUserDataNamespace:
         })
         config = UserDataNamespace("my.scope", userdata)
         assert sorted(config.items()) == [("param1", "123"), ("param2", "456")]
+
+    def test_keys__with_empty_scope_preserves_dotted_names(self):
+        config = UserDataNamespace("", {"a.b": 1, "plain": 2})
+        assert list(config.keys()) == ["a.b", "plain"]
+        assert list(config.values()) == [1, 2]
+        assert list(config.items()) == [("a.b", 1), ("plain", 2)]
